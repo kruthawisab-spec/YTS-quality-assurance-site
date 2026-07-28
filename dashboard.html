@@ -196,9 +196,6 @@
     padding:9px 20px; border-radius:999px; cursor:pointer; margin-top:10px;
   }
   .reset-btn:hover{background:var(--navy); color:#fff;}
-  .action-btn{background:var(--navy); border:1.5px solid var(--navy); color:#fff; font-family:'Sarabun',sans-serif; font-size:.85rem; font-weight:600; padding:9px 20px; border-radius:999px; cursor:pointer; margin:10px 4px 0;}
-  .action-btn:hover{background:var(--teal); border-color:var(--teal);}
-  .save-status{font-size:.82rem; color:var(--teal); min-height:1.4em; margin-top:12px;}
   .fnote{font-size:0.82rem; color:var(--ink-soft); margin-top:14px;}
 
   @media (max-width:900px){
@@ -220,7 +217,9 @@
   <div class="navbar">
     <div class="brand">ร.ร.ยโสธรพิทยาสรรค์ · งานประกันคุณภาพ <span class="tag">แดชบอร์ด</span></div>
     <nav class="links">
-      <a class="home" href="index.html">← หน้าหลัก</a>
+      <a class="home" href="yasothon-pittayasan-qa_1.html">← หน้าหลัก</a>
+      <a href="calendar.html">📅 ปฏิทิน</a>
+      <a href="assignments.html">👥 ผู้รับผิดชอบ</a>
       <a href="#kpi">ภาพรวม</a>
       <a href="#progress">ความคืบหน้า</a>
       <a href="#docs">เอกสาร</a>
@@ -317,10 +316,7 @@
 
 <footer>
   <div class="wrap">
-    <button class="action-btn" id="exportDashboardBtn" type="button">⬇ ดาวน์โหลดรายงาน CSV</button>
-    <button class="action-btn" id="printDashboardBtn" type="button">🖨 พิมพ์รายงาน</button>
     <button class="reset-btn" id="resetBtn" type="button">↺ ล้างข้อมูลแดชบอร์ดทั้งหมด</button>
-    <p class="save-status" id="dashboardSaveStatus" role="status" aria-live="polite"></p>
     <p class="fnote">ข้อมูลในหน้านี้บันทึกเฉพาะในเบราว์เซอร์ของอุปกรณ์นี้ (LocalStorage) ยังไม่เชื่อมต่อกับฐานข้อมูลกลางของโรงเรียน</p>
   </div>
 </footer>
@@ -376,23 +372,6 @@
 
   function saveState(){
     try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
-    const status = document.getElementById('dashboardSaveStatus');
-    if(status) status.textContent = 'บันทึกการเปลี่ยนแปลงในเบราว์เซอร์แล้ว';
-  }
-
-  function escapeCsv(value){
-    return `"${String(value).replaceAll('"', '""')}"`;
-  }
-
-  function downloadTextFile(filename, text, type){
-    const blob = new Blob(['\ufeff', text], { type });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 
   let state = loadState();
@@ -554,24 +533,6 @@
   attachDocListeners();
   renderAll();
   renderPhaseTrack();
-
-  document.getElementById('exportDashboardBtn').addEventListener('click', () => {
-    const rows = [
-      ['รายงานแดชบอร์ดงานประกันคุณภาพการศึกษา'],
-      ['วันที่ส่งออก', new Date().toLocaleDateString('th-TH')],
-      [],
-      ['ความคืบหน้าตามมาตรฐาน', 'ร้อยละ']
-    ];
-    STANDARDS.forEach(std => rows.push([std.name, `${state.standards[std.id]}%`]));
-    rows.push([], ['เอกสาร', 'ผู้รับผิดชอบ', 'กำหนดส่ง', 'สถานะ']);
-    DOCS.forEach(doc => {
-      const item = state.docs[doc.id];
-      rows.push([doc.name, item.owner, item.due, STATUS_LABELS[item.status].label]);
-    });
-    downloadTextFile('dashboard-yasothon-pittayasan.csv', rows.map(row => row.map(escapeCsv).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
-  });
-
-  document.getElementById('printDashboardBtn').addEventListener('click', () => window.print());
 
   document.getElementById('resetBtn').addEventListener('click', () => {
     if(confirm('ล้างข้อมูลความคืบหน้าและสถานะเอกสารทั้งหมดในแดชบอร์ดนี้?')){
