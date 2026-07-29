@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>เข้าสู่ระบบ | โรงเรียนยโสธรพิทยาสรรค์</title>
+<meta name="theme-color" content="#8A0E3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@400;500;600;700;900&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/theme.css">
+<style>
+  body{ display:flex; align-items:center; justify-content:center; min-height:100vh; padding:24px; }
+  .login-wrap{ width:100%; max-width:420px; }
+  .login-card{ background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); padding:36px 32px; box-shadow:0 20px 60px rgba(74,8,36,0.12); }
+  .login-brand{ text-align:center; margin-bottom:24px; }
+  .login-brand h1{ font-size:1.15rem; margin-top:10px; }
+  .login-brand p{ font-size:0.82rem; color:var(--ink-soft); margin-top:4px; }
+  .proto-banner{
+    background:#FBEDD1; border:1px solid #EFD79B; color:#7A5900; font-size:0.8rem;
+    padding:12px 14px; border-radius:var(--radius); margin-bottom:22px; line-height:1.6;
+  }
+  .field{ margin-bottom:16px; }
+  .field label{ display:block; font-size:0.84rem; color:var(--ink-soft); margin-bottom:6px; }
+  .field input, .field select{
+    width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:var(--radius);
+    background:var(--cream); color:var(--ink); font-family:'Sarabun',sans-serif; font-size:0.92rem;
+  }
+  .login-btn{
+    width:100%; padding:12px; background:var(--navy); color:var(--gold-light); border:none;
+    border-radius:999px; font-weight:700; font-size:0.94rem; cursor:pointer; margin-top:6px;
+  }
+  .login-btn:hover{ background:var(--navy-2); }
+  .role-note{ font-size:0.78rem; color:var(--ink-soft); margin-top:18px; text-align:center; }
+  .role-note a{ color:var(--teal); font-weight:600; text-decoration:none; }
+</style>
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="login-brand">
+      <div style="font-size:2rem;">🎓</div>
+      <h1>ระบบประกันคุณภาพการศึกษา</h1>
+      <p>โรงเรียนยโสธรพิทยาสรรค์</p>
+    </div>
+
+    <div class="proto-banner">
+      ⚠️ บัญชี <b>Admin</b> (Kruthawisab) เป็นการตรวจสอบจริงฝั่งเบราว์เซอร์ สามารถเพิ่ม/ลบข้อมูลของผู้อื่นในหน้าผู้รับผิดชอบและระบบเอกสารได้ —
+      แต่รหัสผ่านนี้ฝังอยู่ในโค้ดหน้าเว็บ <b>ใครก็ตามที่ดูซอร์สโค้ดหรือเปิด DevTools สามารถเห็นหรือข้ามการตรวจสอบนี้ได้</b>
+      จึงไม่เหมาะกับข้อมูลที่ต้องการความปลอดภัยจริงจัง ควรเปลี่ยนไปใช้ Firebase Authentication ก่อนใช้งานจริง (ดูคำแนะนำท้ายหน้า)
+      บทบาทอื่น (ครู/ผู้บริหาร) ยังเป็นการสาธิต ไม่ตรวจสอบรหัสผ่าน
+    </div>
+
+    <form id="loginForm">
+      <div class="field">
+        <label for="loginRole">บทบาทผู้ใช้งาน</label>
+        <select id="loginRole">
+          <option value="teacher">ครู / บุคลากร</option>
+          <option value="admin">ผู้ดูแลระบบ (Admin)</option>
+          <option value="exec">ผู้บริหาร</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="loginName">ชื่อผู้ใช้งาน (Username)</label>
+        <input type="text" id="loginName" placeholder="เช่น Kruthawisab" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="loginPass">รหัสผ่าน (Password)</label>
+        <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <button type="submit" class="login-btn">เข้าสู่ระบบ</button>
+    </form>
+    <div id="loginError" style="display:none; color:#8A0E3E; font-size:0.82rem; text-align:center; margin-top:10px;"></div>
+
+    <div class="role-note">
+      กลับไปที่ <a href="yasothon-pittayasan-qa_1.html">หน้าหลัก</a> โดยไม่เข้าสู่ระบบ
+    </div>
+  </div>
+</div>
+
+<script src="assets/theme.js" defer></script>
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  // ⚠️ ต้นแบบสาธิตเท่านั้น — ตรวจสอบรหัสผ่านฝั่ง client ไม่ปลอดภัยสำหรับใช้งานจริง (ดูคำอธิบายด้านล่าง)
+  const ADMIN_ACCOUNT = { username: 'Kruthawisab', password: '2574' };
+
+  document.getElementById('loginForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    const username = document.getElementById('loginName').value.trim();
+    const password = document.getElementById('loginPass').value;
+    const selectedRole = document.getElementById('loginRole').value;
+    const errorBox = document.getElementById('loginError');
+    errorBox.style.display = 'none';
+
+    let session;
+    if(username === ADMIN_ACCOUNT.username && password === ADMIN_ACCOUNT.password){
+      // Verified super-admin account: can add/delete other people's data across the site
+      session = { role:'admin', name:'ครูทวิศาสตร์', username: username, isSuperAdmin:true };
+    } else if(selectedRole !== 'admin'){
+      // Demo-only roles (teacher/exec) — not password-verified, for UI preview purposes
+      session = { role:selectedRole, name: username || 'ผู้ใช้งาน', username: username, isSuperAdmin:false };
+    } else {
+      errorBox.textContent = 'ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้องสำหรับสิทธิ์ผู้ดูแลระบบ';
+      errorBox.style.display = 'block';
+      return;
+    }
+
+    try{ sessionStorage.setItem('ystDemoSession', JSON.stringify(session)); }catch(err){}
+    const dest = session.role === 'exec' ? 'executive.html' : session.role === 'admin' ? 'dashboard.html' : 'yasothon-pittayasan-qa_1.html';
+    window.location.href = dest;
+  });
+});
+</script>
+
+<!--
+  ============================================================
+  PHASE 10 — สำหรับนักพัฒนา: การเชื่อมต่อ Firebase Authentication จริง
+  ============================================================
+  ขั้นตอนเมื่อพร้อมเชื่อมต่อระบบจริง:
+  1. สร้างโปรเจกต์ที่ https://console.firebase.google.com
+  2. เปิดใช้งาน Authentication (แนะนำ Email/Password หรือ Google Sign-In)
+  3. เปิดใช้งาน Firestore หรือ Realtime Database สำหรับเก็บสิทธิ์ผู้ใช้ (role: admin/teacher/exec)
+  4. คัดลอก firebaseConfig จาก Project settings มาแทนที่จุดนี้:
+
+     const firebaseConfig = {
+       apiKey: "...",
+       authDomain: "...",
+       projectId: "...",
+       storageBucket: "...",
+       messagingSenderId: "...",
+       appId: "..."
+     };
+
+  5. เพิ่ม SDK: <script type="module" src="https://www.gstatic.com/firebasejs/10.x/firebase-app.js"></script>
+     และ firebase-auth.js / firebase-firestore.js ตามต้องการ
+  6. แทนที่ฟอร์มด้านบนด้วย signInWithEmailAndPassword() หรือ signInWithPopup(GoogleAuthProvider)
+  7. เก็บ role ของผู้ใช้แต่ละคนไว้ใน Firestore collection "users/{uid}" แล้วอ่านค่านั้นแทน
+     ค่า role ที่เลือกเองในฟอร์มสาธิตนี้
+
+  สำหรับ Google Drive (เก็บ/แสดงไฟล์เอกสารจริงแทนการ mock ด้วย LocalStorage ใน documents.html):
+  1. เปิดใช้งาน Google Drive API ใน Google Cloud Console เดียวกับโปรเจกต์ Firebase
+  2. ตั้งค่า OAuth consent screen และสร้าง OAuth Client ID (Web application)
+  3. ใช้ Google Identity Services (https://accounts.google.com/gsi/client) เพื่อขอ access token ของผู้ใช้
+  4. เรียก Drive API (files.create / files.list / files.get) ด้วย access token ที่ได้
+     แทนที่ localStorage.setItem('ystQaDocuments_v1', ...) ในไฟล์ documents.html
+
+  หากพร้อมข้อมูลเหล่านี้แล้ว แจ้งได้เลยครับ จะช่วยเขียนโค้ดเชื่อมต่อจริงให้ทันที
+-->
+</body>
+</html>
