@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบเอกสาร | โรงเรียนยโสธรพิทยาสรรค์</title>
+<meta name="description" content="อัปโหลด ดาวน์โหลด และดูตัวอย่างเอกสาร PDF/Word/Excel พร้อมคลังภาพหลักฐานเชิงประจักษ์และระบบเวอร์ชันเอกสารของงานประกันคุณภาพ">
+<meta name="theme-color" content="#8A0E3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@400;500;600;700;900&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/theme.css">
+<style>
+  .page-hero{
+    background: radial-gradient(ellipse at top right, rgba(228,166,47,0.20), transparent 55%),
+      linear-gradient(180deg, var(--navy) 0%, #4A0824 100%);
+    color:#F3EEDE; padding:44px 0 56px;
+  }
+  .page-hero .eyebrow{ color:var(--gold-light); text-transform:uppercase; letter-spacing:3px; font-size:0.76rem; font-weight:600; margin-bottom:14px; display:flex; align-items:center; gap:12px; }
+  .page-hero .eyebrow::before{ content:""; width:36px; height:1px; background:var(--gold); }
+  .page-hero h1{ color:#FBF7EA; font-size:clamp(1.5rem,3.4vw,2.1rem); }
+  .page-hero p{ color:#D7CFB8; max-width:640px; margin-top:12px; }
+
+  .dropzone{
+    border:2px dashed var(--line); border-radius:var(--radius); padding:36px 20px; text-align:center;
+    background:var(--paper); transition:border-color .2s ease, background .2s ease; cursor:pointer;
+  }
+  .dropzone.drag-over{ border-color:var(--teal); background:#F1F8F1; }
+  .dropzone p{ color:var(--ink-soft); font-size:0.9rem; margin-top:6px; }
+  .dropzone .dz-icon{ font-size:2rem; }
+  .upload-fields{ display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; justify-content:center; }
+  .upload-fields input, .upload-fields select{
+    padding:8px 12px; border:1px solid var(--line); border-radius:var(--radius); background:var(--cream);
+    color:var(--ink); font-family:'Sarabun',sans-serif; font-size:0.85rem;
+  }
+
+  .toolbar-row{ display:flex; gap:10px; flex-wrap:wrap; margin:22px 0 16px; align-items:center; justify-content:space-between; }
+  .search-input{ flex:1; min-width:220px; padding:9px 14px; border:1px solid var(--line); border-radius:999px; background:var(--paper); font-family:'Sarabun',sans-serif; font-size:0.86rem; }
+  .filter-select{ padding:9px 12px; border:1px solid var(--line); border-radius:999px; background:var(--paper); font-family:'Sarabun',sans-serif; font-size:0.86rem; }
+
+  .doc-list{ display:flex; flex-direction:column; gap:12px; }
+  .doc-item{ background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; }
+  .doc-item-top{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .doc-icon{ width:42px; height:42px; border-radius:var(--radius); background:var(--cream); display:flex; align-items:center; justify-content:center; font-size:1.3rem; flex-shrink:0; }
+  .doc-meta{ flex:1; min-width:180px; }
+  .doc-meta h5{ font-size:0.96rem; color:var(--ink); }
+  .doc-meta span{ font-size:0.78rem; color:var(--ink-soft); }
+  .doc-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+  .doc-actions button{
+    font-size:0.78rem; font-weight:600; padding:6px 12px; border-radius:999px; cursor:pointer;
+    border:1px solid var(--line); background:transparent; color:var(--ink-soft);
+  }
+  .doc-actions button.primary{ border-color:var(--teal); color:var(--teal); }
+  .doc-actions button.danger{ border-color:#8A0E3E; color:#8A0E3E; }
+  .version-toggle{ font-size:0.76rem; color:var(--teal); cursor:pointer; margin-top:8px; display:inline-block; }
+  .version-list{ margin-top:10px; padding-top:10px; border-top:1px dashed var(--line); display:none; }
+  .version-list.open{ display:block; }
+  .version-row{ display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; color:var(--ink-soft); padding:6px 0; }
+  .version-row button{ font-size:0.74rem; padding:3px 10px; border-radius:999px; border:1px solid var(--line); background:none; cursor:pointer; }
+
+  .gallery-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(120px,1fr)); gap:12px; }
+  .gallery-item{ aspect-ratio:1; border-radius:var(--radius); overflow:hidden; border:1px solid var(--line); cursor:pointer; background:var(--paper); }
+  .gallery-item img{ width:100%; height:100%; object-fit:cover; }
+  .empty-state{ color:var(--ink-soft); font-size:0.88rem; text-align:center; padding:30px; }
+
+  /* Preview modal */
+  .preview-overlay{ position:fixed; inset:0; background:rgba(20,10,10,0.7); z-index:98; display:none; align-items:center; justify-content:center; padding:20px; }
+  .preview-overlay.open{ display:flex; }
+  .preview-box{ background:var(--paper); border-radius:var(--radius); width:100%; max-width:900px; max-height:88vh; display:flex; flex-direction:column; overflow:hidden; }
+  .preview-head{ display:flex; justify-content:space-between; align-items:center; padding:14px 18px; border-bottom:1px solid var(--line); }
+  .preview-head h4{ font-size:0.95rem; }
+  .preview-close{ background:none; border:none; font-size:1.2rem; cursor:pointer; color:var(--ink-soft); }
+  .preview-body{ flex:1; overflow:auto; padding:0; background:#333; display:flex; align-items:center; justify-content:center; }
+  .preview-body img{ max-width:100%; max-height:80vh; }
+  .preview-body iframe{ width:100%; height:78vh; border:none; background:#fff; }
+  .preview-body .table-preview, .preview-body .text-preview{ background:#fff; width:100%; height:78vh; overflow:auto; padding:20px; }
+  .preview-body table{ border-collapse:collapse; font-size:0.82rem; width:100%; }
+  .preview-body table td, .preview-body table th{ border:1px solid #ddd; padding:5px 8px; }
+
+  @media(max-width:700px){ .doc-item-top{ flex-direction:column; align-items:flex-start; } }
+</style>
+</head>
+<body>
+<a href="#mainContent" class="skip-link">ข้ามไปยังเนื้อหาหลัก</a>
+
+<header class="nav">
+  <div class="navbar">
+    <div class="brand">ร.ร.ยโสธรพิทยาสรรค์ · งานประกันคุณภาพ <span class="tag">ระบบเอกสาร</span></div>
+    <nav class="links">
+      <a href="yasothon-pittayasan-qa_1.html">หน้าหลัก</a>
+      <a href="dashboard.html">แดชบอร์ด</a>
+      <a href="calendar.html">ปฏิทิน</a>
+      <a href="assignments.html">ผู้รับผิดชอบ</a>
+      <a href="executive.html">ผู้บริหาร</a>
+      <a href="reports.html">รายงาน</a>
+      <button data-theme-toggle class="fab" style="position:static; width:38px; height:38px; font-size:0.95rem;" aria-label="สลับโหมดมืด">🌙</button>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap breadcrumb"><a href="yasothon-pittayasan-qa_1.html">หน้าหลัก</a><span class="sep">/</span>ระบบเอกสาร</div>
+
+<section class="page-hero" id="mainContent">
+  <div class="wrap">
+    <div class="eyebrow">ระบบจัดการเอกสาร</div>
+    <h1>อัปโหลด ดูตัวอย่าง และจัดเก็บเวอร์ชันเอกสาร</h1>
+    <p>ลากไฟล์มาวางหรือเลือกไฟล์เพื่ออัปโหลด รองรับดูตัวอย่าง PDF / Word / Excel และรูปภาพหลักฐานเชิงประจักษ์ในตัว</p>
+  </div>
+</section>
+
+<section class="wrap dash-section">
+  <div class="section-head reveal">
+    <div class="kicker">Upload</div>
+    <h2>อัปโหลดเอกสาร</h2>
+    <p>ไฟล์ที่อัปโหลดจะถูกเก็บไว้ในเบราว์เซอร์นี้ (IndexedDB) — เหมาะสำหรับสาธิตการทำงาน ยังไม่ใช่พื้นที่จัดเก็บกลางของโรงเรียน</p>
+  </div>
+  <div class="dropzone" id="dropzone">
+    <div class="dz-icon">📤</div>
+    <p><b>ลากไฟล์มาวางที่นี่</b> หรือคลิกเพื่อเลือกไฟล์</p>
+    <p>รองรับ PDF, Word (.docx), Excel (.xlsx), รูปภาพ (JPG/PNG)</p>
+    <input type="file" id="fileInput" style="display:none;" multiple>
+  </div>
+  <div class="upload-fields">
+    <input type="text" id="uploadLabel" placeholder="ชื่อเอกสาร (ถ้าไม่ระบุจะใช้ชื่อไฟล์)">
+    <select id="uploadCategory">
+      <option value="general">เอกสารทั่วไป</option>
+      <option value="sar">SAR</option>
+      <option value="standard">มาตรฐาน/แผน</option>
+      <option value="evidence">หลักฐานเชิงประจักษ์ (รูปภาพ)</option>
+    </select>
+  </div>
+</section>
+
+<section class="wrap dash-section">
+  <div class="section-head reveal">
+    <div class="kicker">Library</div>
+    <h2>คลังเอกสาร</h2>
+    <p>ค้นหา ดูตัวอย่าง ดาวน์โหลด หรือดูประวัติเวอร์ชันของแต่ละเอกสาร</p>
+  </div>
+  <div class="toolbar-row">
+    <input type="text" class="search-input" id="docSearch" placeholder="🔍 ค้นหาชื่อเอกสาร...">
+    <select class="filter-select" id="docFilter">
+      <option value="">ทุกประเภท</option>
+      <option value="general">เอกสารทั่วไป</option>
+      <option value="sar">SAR</option>
+      <option value="standard">มาตรฐาน/แผน</option>
+      <option value="evidence">หลักฐานเชิงประจักษ์</option>
+    </select>
+  </div>
+  <div class="doc-list" id="docList"></div>
+</section>
+
+<section class="wrap dash-section">
+  <div class="section-head reveal">
+    <div class="kicker">Evidence Gallery</div>
+    <h2>คลังภาพหลักฐานเชิงประจักษ์</h2>
+    <p>รูปภาพทั้งหมดที่อัปโหลดในหมวด "หลักฐานเชิงประจักษ์" คลิกเพื่อดูขนาดเต็ม</p>
+  </div>
+  <div class="gallery-grid" id="galleryGrid"></div>
+</section>
+
+<div class="preview-overlay" id="previewOverlay">
+  <div class="preview-box">
+    <div class="preview-head">
+      <h4 id="previewTitle"></h4>
+      <button class="preview-close" id="previewCloseBtn" aria-label="ปิด">✕</button>
+    </div>
+    <div class="preview-body" id="previewBody"></div>
+  </div>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">เอกสารทั้งหมดจัดเก็บไว้ในเบราว์เซอร์นี้เท่านั้น (IndexedDB) — หากล้างข้อมูลเบราว์เซอร์ ไฟล์จะหายไปด้วย</div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js" defer></script>
+<script src="assets/theme.js" defer></script>
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  const DB_NAME = 'ystQaDocsDB', STORE = 'files';
+  let db = null;
+
+  function openDB(){
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const database = req.result;
+        if(!database.objectStoreNames.contains(STORE)){
+          const store = database.createObjectStore(STORE, { keyPath:'id', autoIncrement:true });
+          store.createIndex('groupId', 'groupId', { unique:false });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  function txStore(mode){ return db.transaction(STORE, mode).objectStore(STORE); }
+  function getAll(){
+    return new Promise((resolve, reject) => {
+      const req = txStore('readonly').getAll();
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  function addFile(record){
+    return new Promise((resolve, reject) => {
+      const req = txStore('readwrite').add(record);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  function deleteFile(id){
+    return new Promise((resolve, reject) => {
+      const req = txStore('readwrite').delete(id);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function fileToDataUrl(file){
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function iconFor(type){
+    if(type.includes('pdf')) return '📕';
+    if(type.includes('word') || type.includes('document')) return '📘';
+    if(type.includes('sheet') || type.includes('excel')) return '📗';
+    if(type.startsWith('image/')) return '🖼';
+    return '📄';
+  }
+  function categoryLabel(cat){
+    return { general:'เอกสารทั่วไป', sar:'SAR', standard:'มาตรฐาน/แผน', evidence:'หลักฐานเชิงประจักษ์' }[cat] || 'เอกสารทั่วไป';
+  }
+  function formatSize(bytes){
+    if(bytes < 1024) return bytes + ' B';
+    if(bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+    return (bytes/1024/1024).toFixed(1) + ' MB';
+  }
+
+  async function handleFiles(fileList){
+    const label = document.getElementById('uploadLabel').value.trim();
+    const category = document.getElementById('uploadCategory').value;
+    const all = await getAll();
+    for(const file of Array.from(fileList)){
+      const dataUrl = await fileToDataUrl(file);
+      const name = label || file.name;
+      // Find existing group with same name to version it
+      const existing = all.filter(f => f.name === name);
+      const groupId = existing.length ? existing[0].groupId : (name + '-' + Date.now());
+      const version = existing.length ? Math.max(...existing.map(f=>f.version)) + 1 : 1;
+      await addFile({
+        name: name, fileName: file.name, type: file.type || 'application/octet-stream',
+        size: file.size, dataUrl: dataUrl, category: category,
+        groupId: groupId, version: version, uploadedAt: new Date().toISOString()
+      });
+    }
+    document.getElementById('uploadLabel').value = '';
+    await renderAll();
+  }
+
+  // ---- Dropzone wiring ----
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  dropzone.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => { if(fileInput.files.length) handleFiles(fileInput.files); fileInput.value=''; });
+  ['dragover','dragenter'].forEach(evt => dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.add('drag-over'); }));
+  ['dragleave','drop'].forEach(evt => dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.remove('drag-over'); }));
+  dropzone.addEventListener('drop', e => { if(e.dataTransfer.files.length) handleFiles(e.dataTransfer.files); });
+
+  // ---- Preview ----
+  const previewOverlay = document.getElementById('previewOverlay');
+  const previewTitle = document.getElementById('previewTitle');
+  const previewBody = document.getElementById('previewBody');
+  document.getElementById('previewCloseBtn').addEventListener('click', () => previewOverlay.classList.remove('open'));
+  previewOverlay.addEventListener('click', e => { if(e.target === previewOverlay) previewOverlay.classList.remove('open'); });
+
+  async function openPreview(record){
+    previewTitle.textContent = record.name + ' (v' + record.version + ')';
+    previewBody.innerHTML = '<div style="color:#fff;padding:20px;">กำลังโหลด...</div>';
+    previewOverlay.classList.add('open');
+
+    if(record.type.startsWith('image/')){
+      previewBody.innerHTML = `<img src="${record.dataUrl}" alt="${record.name}">`;
+    } else if(record.type.includes('pdf')){
+      previewBody.innerHTML = `<iframe src="${record.dataUrl}" title="${record.name}"></iframe>`;
+    } else if(record.type.includes('sheet') || record.fileName.match(/\.xlsx?$/i)){
+      if(!window.XLSX){ previewBody.innerHTML = '<div class="text-preview">ไม่สามารถโหลดตัวแสดงผล Excel ได้</div>'; return; }
+      try{
+        const base64 = record.dataUrl.split(',')[1];
+        const wb = XLSX.read(base64, { type:'base64' });
+        const sheetName = wb.SheetNames[0];
+        const html = XLSX.utils.sheet_to_html(wb.Sheets[sheetName]);
+        previewBody.innerHTML = `<div class="table-preview">${html}</div>`;
+      }catch(err){ previewBody.innerHTML = '<div class="text-preview">ไม่สามารถแสดงตัวอย่างไฟล์นี้ได้</div>'; }
+    } else if(record.type.includes('word') || record.type.includes('document') || record.fileName.match(/\.docx$/i)){
+      if(!window.mammoth){ previewBody.innerHTML = '<div class="text-preview">ไม่สามารถโหลดตัวแสดงผล Word ได้</div>'; return; }
+      try{
+        const base64 = record.dataUrl.split(',')[1];
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for(let i=0;i<binary.length;i++) bytes[i] = binary.charCodeAt(i);
+        const result = await mammoth.convertToHtml({ arrayBuffer: bytes.buffer });
+        previewBody.innerHTML = `<div class="text-preview">${result.value}</div>`;
+      }catch(err){ previewBody.innerHTML = '<div class="text-preview">ไม่สามารถแสดงตัวอย่างไฟล์นี้ได้</div>'; }
+    } else {
+      previewBody.innerHTML = '<div class="text-preview">ไม่รองรับการแสดงตัวอย่างไฟล์ประเภทนี้ กรุณาดาวน์โหลดเพื่อเปิดดู</div>';
+    }
+  }
+
+  function downloadRecord(record){
+    const link = document.createElement('a');
+    link.href = record.dataUrl;
+    link.download = record.fileName || record.name;
+    document.body.appendChild(link); link.click(); document.body.removeChild(link);
+  }
+
+  // ---- Render ----
+  async function renderAll(){
+    const all = await getAll();
+    renderDocList(all);
+    renderGallery(all);
+  }
+
+  function groupLatest(records){
+    const groups = {};
+    records.forEach(r => {
+      if(!groups[r.groupId] || r.version > groups[r.groupId].version) groups[r.groupId] = r;
+    });
+    return Object.values(groups);
+  }
+
+  function renderDocList(all){
+    const search = document.getElementById('docSearch').value.trim().toLowerCase();
+    const filter = document.getElementById('docFilter').value;
+    let latestPerGroup = groupLatest(all);
+    latestPerGroup = latestPerGroup.filter(r => {
+      if(filter && r.category !== filter) return false;
+      if(search && !r.name.toLowerCase().includes(search)) return false;
+      return true;
+    });
+    latestPerGroup.sort((a,b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
+
+    const list = document.getElementById('docList');
+    if(!latestPerGroup.length){
+      list.innerHTML = '<div class="empty-state">ยังไม่มีเอกสาร — ลองอัปโหลดไฟล์แรกของคุณด้านบน</div>';
+      return;
+    }
+    list.innerHTML = latestPerGroup.map(r => {
+      const versions = all.filter(f => f.groupId === r.groupId).sort((a,b) => b.version - a.version);
+      return `<div class="doc-item" data-group="${r.groupId}">
+        <div class="doc-item-top">
+          <div class="doc-icon">${iconFor(r.type)}</div>
+          <div class="doc-meta">
+            <h5>${r.name}</h5>
+            <span>${categoryLabel(r.category)} · ${formatSize(r.size)} · v${r.version} · ${new Date(r.uploadedAt).toLocaleDateString('th-TH')}</span>
+          </div>
+          <div class="doc-actions">
+            <button class="primary" data-preview="${r.id}">👁 ดูตัวอย่าง</button>
+            <button data-download="${r.id}">⬇ ดาวน์โหลด</button>
+            <button class="danger" data-delete-group="${r.groupId}">🗑 ลบทั้งหมด</button>
+          </div>
+        </div>
+        ${versions.length > 1 ? `<span class="version-toggle" data-toggle="${r.groupId}">ดูประวัติเวอร์ชัน (${versions.length}) ▾</span>
+        <div class="version-list" id="versions-${r.groupId}">
+          ${versions.map(v => `<div class="version-row"><span>v${v.version} — ${new Date(v.uploadedAt).toLocaleString('th-TH')}</span>
+            <span><button data-preview="${v.id}">ดู</button> <button data-download="${v.id}">ดาวน์โหลด</button></span></div>`).join('')}
+        </div>` : ''}
+      </div>`;
+    }).join('');
+
+    // wire actions
+    list.querySelectorAll('[data-preview]').forEach(btn => btn.addEventListener('click', async () => {
+      const id = Number(btn.dataset.preview);
+      const record = all.find(f => f.id === id);
+      if(record) openPreview(record);
+    }));
+    list.querySelectorAll('[data-download]').forEach(btn => btn.addEventListener('click', () => {
+      const id = Number(btn.dataset.download);
+      const record = all.find(f => f.id === id);
+      if(record) downloadRecord(record);
+    }));
+    list.querySelectorAll('[data-delete-group]').forEach(btn => btn.addEventListener('click', async () => {
+      const groupId = btn.dataset.deleteGroup;
+      if(!confirm('ลบเอกสารนี้ทุกเวอร์ชัน?')) return;
+      const toDelete = all.filter(f => f.groupId === groupId);
+      for(const f of toDelete) await deleteFile(f.id);
+      await renderAll();
+    }));
+    list.querySelectorAll('[data-toggle]').forEach(el => el.addEventListener('click', () => {
+      const target = document.getElementById('versions-' + el.dataset.toggle);
+      if(target) target.classList.toggle('open');
+    }));
+  }
+
+  function renderGallery(all){
+    const images = all.filter(f => f.category === 'evidence' && f.type.startsWith('image/'));
+    const grid = document.getElementById('galleryGrid');
+    if(!images.length){
+      grid.innerHTML = '<div class="empty-state">ยังไม่มีรูปภาพหลักฐานเชิงประจักษ์ — อัปโหลดโดยเลือกหมวด "หลักฐานเชิงประจักษ์"</div>';
+      return;
+    }
+    grid.innerHTML = images.map(img => `<div class="gallery-item" data-preview="${img.id}"><img src="${img.dataUrl}" alt="${img.name}" loading="lazy"></div>`).join('');
+    grid.querySelectorAll('[data-preview]').forEach(el => el.addEventListener('click', async () => {
+      const id = Number(el.dataset.preview);
+      const record = all.find(f => f.id === id);
+      if(record) openPreview(record);
+    }));
+  }
+
+  document.getElementById('docSearch').addEventListener('input', renderAll);
+  document.getElementById('docFilter').addEventListener('change', renderAll);
+
+  openDB().then(database => { db = database; renderAll(); }).catch(() => {
+    document.getElementById('docList').innerHTML = '<div class="empty-state">เบราว์เซอร์นี้ไม่รองรับการจัดเก็บไฟล์ (IndexedDB)</div>';
+  });
+});
+</script>
+</body>
+</html>
